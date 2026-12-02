@@ -83,6 +83,8 @@ swift test --package-path Packages/WatchpostCore
 
 To run the app-level repository tests, open the generated Xcode project and press **⌘U**. Those tests use an in-memory SwiftData store.
 
+CI runs both the core suite and all eight app-level repository tests on an available iPhone simulator. It also builds the app for iOS Simulator and macOS.
+
 ## Project layout
 
 ```text

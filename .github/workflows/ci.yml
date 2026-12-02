@@ -15,7 +15,7 @@ jobs:
         run: swift test --package-path Packages/WatchpostCore
 
   app-build:
-    name: Build app (iOS Simulator + macOS)
+    name: Build app and test on iOS Simulator
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,3 +33,25 @@ jobs:
           xcodebuild -project Watchpost.xcodeproj -scheme Watchpost \
             -destination 'generic/platform=macOS' \
             CODE_SIGNING_ALLOWED=NO build
+      - name: Test on an available iPhone simulator
+        run: |
+          set -euo pipefail
+          SIMULATOR_ID="$(xcrun simctl list devices available -j | python3 -c '
+          import json
+          import sys
+
+          devices = json.load(sys.stdin)["devices"]
+          iphone = next((
+              device["udid"]
+              for runtime, runtime_devices in devices.items()
+              if ".iOS-" in runtime
+              for device in runtime_devices
+              if device.get("isAvailable", False) and device["name"].startswith("iPhone")
+          ), None)
+          if iphone is None:
+              sys.exit("No available iPhone simulator found")
+          print(iphone)
+          ')"
+          DEST="platform=iOS Simulator,id=$SIMULATOR_ID"
+          xcodebuild test -project Watchpost.xcodeproj -scheme Watchpost \
+            -destination "$DEST" CODE_SIGNING_ALLOWED=NO
