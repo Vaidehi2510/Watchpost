@@ -1,6 +1,7 @@
 import Foundation
 #if canImport(NaturalLanguage)
 import NaturalLanguage
+import Synchronization
 #endif
 
 /// Turns text into a fixed-length vector. Implementations must be deterministic
@@ -66,24 +67,21 @@ public struct HashingEmbedder: TextEmbedder {
 
 #if canImport(NaturalLanguage)
 /// On-device sentence embeddings from Apple's NaturalLanguage framework. No network calls.
-public final class SentenceEmbedder: TextEmbedder, @unchecked Sendable {
+public final class SentenceEmbedder: TextEmbedder, Sendable {
     // NLEmbedding is not documented as thread-safe, so access is serialized.
-    private let embedding: NLEmbedding
-    private let lock = NSLock()
+    private let embedding: Mutex<NLEmbedding>
     public let identifier: String
 
     public init?(language: NLLanguage = .english) {
         guard let embedding = NLEmbedding.sentenceEmbedding(for: language) else { return nil }
-        self.embedding = embedding
         self.identifier = "nl-sentence-\(language.rawValue)-r\(embedding.revision)"
+        self.embedding = Mutex(embedding)
     }
 
     public func embed(_ text: String) -> [Double]? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        lock.lock()
-        defer { lock.unlock() }
-        return embedding.vector(for: trimmed)
+        return embedding.withLock { $0.vector(for: trimmed) }
     }
 }
 #endif

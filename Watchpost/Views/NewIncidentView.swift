@@ -87,8 +87,11 @@ struct NewIncidentView: View {
 
     /// Lets the system learn "the user logs a <severity> incident" and suggest it proactively.
     private func donateLogIntent() {
-        var intent = LogIncidentIntent()
-        intent.severity = SeverityOption(severity)
-        Task { [intent] in _ = try? await IntentDonationManager.shared.donate(intent: intent) }
+        let severity = SeverityOption(severity)
+        Task {
+            var intent = LogIncidentIntent()
+            intent.severity = severity
+            _ = try? await IntentDonationManager.shared.donate(intent: intent)
+        }
     }
 }
