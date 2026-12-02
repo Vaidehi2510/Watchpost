@@ -150,9 +150,12 @@ final class IncidentRepository {
         let similar = (try? similarIncidents(to: incident)) ?? []
         let brief = await briefWriter.brief(for: incident.snapshot, similar: similar)
         if donate, publishesSystemUpdates {
-            var intent = TriageIncidentIntent()
-            intent.incident = IncidentEntity(incident)
-            Task { [intent] in _ = try? await IntentDonationManager.shared.donate(intent: intent) }
+            let entity = IncidentEntity(incident)
+            Task {
+                var intent = TriageIncidentIntent()
+                intent.incident = entity
+                _ = try? await IntentDonationManager.shared.donate(intent: intent)
+            }
         }
         return brief
     }
